@@ -6,8 +6,10 @@
 		<name>Graham Cashin</name>
 	</maintainer>
 	<use>
-		<flag name="remote">Look at and change ZFS on other hosts over SSH, and Proxmox VE clusters</flag>
-		<flag name="write">Changes to storage: snapshots, datasets, pools, sending; without it fstui only reads</flag>
+		<flag name="btrfs">Btrfs filesystems: their subvolumes, devices, space, scrubs and balances</flag>
+		<flag name="remote">Look at other hosts over SSH, and Proxmox VE clusters</flag>
+		<flag name="write">Changes to storage: snapshots, datasets, pools, sending, scrubs and balances; without it fstui only reads</flag>
+		<flag name="zfs">ZFS pools, datasets, snapshots and volumes</flag>
 	</use>
 	<upstream>
 		<remote-id type="github">nuclear-gumbo/fstui</remote-id>
