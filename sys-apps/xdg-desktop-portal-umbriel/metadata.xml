@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<email>goc@tuta.com</email>
+		<name>Graham Cashin</name>
+	</maintainer>
+	<upstream>
+		<bugs-to>https://github.com/noctalia-dev/xdg-desktop-portal-umbriel/issues</bugs-to>
+		<remote-id type="github">noctalia-dev/xdg-desktop-portal-umbriel</remote-id>
+	</upstream>
+	<longdescription>
+		Portal backend for the Umbriel compositor: ScreenCast, Screenshot,
+		InputCapture and GlobalShortcuts, with a share picker and a global
+		shortcuts editor built on the Noctalia UI library.
+	</longdescription>
+</pkgmetadata>
