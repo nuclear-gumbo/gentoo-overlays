@@ -9,7 +9,7 @@
 		<flag name="jemalloc">Use <pkg>dev-libs/jemalloc</pkg> to keep the long-running compositor's heap compact</flag>
 		<flag name="lcms">ICC profile support through <pkg>media-libs/lcms</pkg>: output characterization and client ICC image descriptions</flag>
 		<flag name="screencast">Pull in <pkg>sys-apps/xdg-desktop-portal-umbriel</pkg> for screencast, screenshot and input capture</flag>
-		<flag name="systemd">Read the systemd-localed keymap for keyboards with no XKB configuration</flag>
+		<flag name="systemd">Load libsystemd at runtime to read the systemd-localed keymap for keyboards with no XKB configuration</flag>
 	</use>
 	<upstream>
 		<bugs-to>https://github.com/noctalia-dev/umbriel/issues</bugs-to>
