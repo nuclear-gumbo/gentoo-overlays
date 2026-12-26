@@ -19,7 +19,7 @@ COMMON_DEPEND="
 	>=dev-cpp/sdbus-c++-2.0:=
 	dev-libs/glib:2
 	dev-libs/wayland
-	media-libs/fontconfig
+	media-libs/fontconfig:1.0
 	media-libs/freetype:2
 	media-libs/harfbuzz:=
 	media-libs/libglvnd
@@ -35,9 +35,7 @@ DEPEND="
 	dev-cpp/nlohmann_json
 	dev-cpp/tomlplusplus
 	dev-libs/stb
-	test? (
-		>=dev-libs/libei-1.3
-	)
+	test? ( >=dev-libs/libei-1.3 )
 "
 RDEPEND="
 	${COMMON_DEPEND}
@@ -52,7 +50,7 @@ BDEPEND="
 
 src_configure() {
 	local emesonargs=(
-		# Upstream ties assertions to release builds; Gentoo builds as plain.
+		# upstream sets b_ndebug=if-release, which keeps asserts in plain builds
 		-Db_ndebug=true
 		-Dpicker=true
 		$(meson_use test tests)
@@ -60,14 +58,14 @@ src_configure() {
 	meson_src_configure
 }
 
-src_install() {
-	meson_src_install
-	dodoc README.md
+src_test() {
+	# keep the installed shortcut editor from raising the portal version
+	# that daemon-shutdown expects
+	local -x UMBRIEL_SHORTCUTS_EDITOR=
+	meson_src_test
 }
 
 pkg_postinst() {
-	elog "The backend serves only Umbriel sessions: xdg-desktop-portal reads"
-	elog "umbriel-portals.conf when XDG_CURRENT_DESKTOP is Umbriel, so Plasma"
-	elog "keeps its own portal."
-	optfeature "portals Umbriel does not provide (settings, notifications)" sys-apps/xdg-desktop-portal-gtk
+	optfeature "the file chooser portal" gui-apps/luciole
+	optfeature "settings, notification and fallback file chooser portals" sys-apps/xdg-desktop-portal-gtk
 }
