@@ -3,30 +3,34 @@
 
 EAPI=8
 
-PYTHON_COMPAT=( python3_{11..15} )
+PYTHON_COMPAT=( python3_{13..14} )
 
-inherit meson python-any-r1 shell-completion toolchain-funcs
+inherit meson optfeature python-any-r1 shell-completion toolchain-funcs
 
 DESCRIPTION="Wayland compositor with scrolling, dwindle, master and stacking layouts"
 HOMEPAGE="
 	https://docs.noctalia.dev/umbriel/
 	https://github.com/noctalia-dev/umbriel
 "
-SRC_URI="https://github.com/noctalia-dev/umbriel/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 
-# umbrielfx/ is an in-tree fork of SceneFX (MIT)
+if [[ ${PV} == *9999 ]]; then
+	inherit git-r3
+	EGIT_REPO_URI="https://github.com/noctalia-dev/umbriel.git"
+else
+	SRC_URI="https://github.com/noctalia-dev/umbriel/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
+	KEYWORDS="~amd64"
+fi
+
 LICENSE="MIT"
 SLOT="0"
-KEYWORDS="~amd64"
-IUSE="+jemalloc lcms screencast systemd test"
+IUSE="+jemalloc lcms test"
 RESTRICT="!test? ( test )"
 
-# umbrielfx builds against wlroots' private struct layouts: rebuild on any wlroots change.
 COMMON_DEPEND="
 	>=dev-libs/libei-1.3
 	>=dev-libs/libinput-1.29:=
 	>=dev-libs/wayland-1.24
-	>=gui-libs/wlroots-0.20.1:0.20=[X,drm,libinput,session]
+	>=gui-libs/wlroots-0.20.1:0.20[X,drm,libinput,session]
 	media-libs/libglvnd
 	>=media-libs/libdisplay-info-0.3:=
 	media-libs/mesa
@@ -46,13 +50,10 @@ DEPEND="
 	dev-cpp/nlohmann_json
 	dev-cpp/tomlplusplus
 "
-# libsystemd is dlopen()ed at runtime for the localed keymap.
 RDEPEND="
 	${COMMON_DEPEND}
 	sys-apps/dbus
 	x11-base/xwayland
-	screencast? ( sys-apps/xdg-desktop-portal-umbriel )
-	systemd? ( >=sys-apps/systemd-254 )
 "
 BDEPEND="
 	>=dev-libs/wayland-protocols-1.47
@@ -65,9 +66,18 @@ pkg_setup() {
 	use test && python-any-r1_pkg_setup
 }
 
+src_prepare() {
+	default
+
+	# expects no config file, but finds the one in /usr/share/umbriel when
+	# umbriel is already installed
+	sed -i 's/^UMBRIEL_TEST(overrideAppliesWithoutConfigFile) {$/[[maybe_unused]] static void overrideAppliesWithoutConfigFile() {/' \
+		tests/unit/config_load.cpp || die
+}
+
 src_configure() {
 	local emesonargs=(
-		# Upstream ties assertions to release builds; Gentoo builds as plain.
+		# upstream sets b_ndebug=if-release, which keeps asserts in plain builds
 		-Db_ndebug=true
 		-Dharness=disabled
 		-Dtracy=disabled
@@ -79,22 +89,14 @@ src_configure() {
 }
 
 src_test() {
-	# completion-test expects the harness-only IPC commands, which
-	# -Dharness=disabled leaves out: run every test but that one.
-	local -a tests
-	mapfile -t tests < <(
-		meson test -C "${BUILD_DIR}" --list 2>/dev/null \
-			| sed -e 's/^.* - //' -e 's/^umbriel://' \
-			| grep -vx completion
-	)
-	[[ ${#tests[@]} -gt 0 ]] || die "no tests listed"
-	meson_src_test "${tests[@]}"
+	# expects harness-only IPC commands, disabled above
+	local EMESON_SKIP_TESTS=( completion )
+	meson_src_test
 }
 
 src_install() {
 	meson_src_install
 
-	# Meson does not install completions; upstream generates them from the binary.
 	if ! tc-is-cross-compiler; then
 		local shell
 		for shell in bash zsh fish; do
@@ -105,18 +107,8 @@ src_install() {
 		newzshcomp "${T}"/umbriel.zsh _umbriel
 		newfishcomp "${T}"/umbriel.fish umbriel.fish
 	fi
-
-	dodoc PACKAGING.md README.md
 }
 
 pkg_postinst() {
-	elog "Umbriel installs a Wayland session entry (umbriel.desktop) that display"
-	elog "managers such as SDDM list next to Plasma. Its config lives in"
-	elog "~/.config/umbriel/ and does not touch KDE settings. To start from the"
-	elog "packaged defaults:"
-	elog "  mkdir -p ~/.config/umbriel"
-	elog "  cp ${EROOT}/usr/share/umbriel/config.toml ~/.config/umbriel/"
-	elog
-	elog "Umbriel sets XDG_CURRENT_DESKTOP=Umbriel, so xdg-desktop-portal picks"
-	elog "per-desktop backends; the KDE portal keeps serving Plasma sessions."
+	optfeature "screencast, screenshot and input capture" sys-apps/xdg-desktop-portal-umbriel
 }
